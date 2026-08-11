@@ -34,12 +34,23 @@
   input,textarea,select{
     width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);
     padding:11px 12px;border-radius:10px;font-size:15px;font-family:inherit;
+    transition: border-color 0.25s, box-shadow 0.25s;
+  }
+  input:focus,textarea:focus,select:focus{
+    border-color: var(--accent);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(46,204,113,0.15);
   }
   textarea{min-height:80px;resize:vertical}
   .btn{display:block;width:100%;background:var(--accent);color:#06231a;font-weight:700;
-    border:none;padding:13px;border-radius:11px;font-size:15px;cursor:pointer;margin-top:10px}
+    border:none;padding:13px;border-radius:11px;font-size:15px;cursor:pointer;margin-top:10px;
+    transition: background-color 0.2s, opacity 0.2s;
+  }
+  .btn:active{opacity: 0.85;}
   .btn.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .btn.sec:active{background: var(--line);}
   .btn.danger{background:var(--danger);color:#fff}
+  .btn.danger:active{opacity: 0.85;}
   .btn.sm{display:inline-block;width:auto;padding:8px 12px;font-size:13px;margin:4px 4px 0 0}
   .row{display:flex;gap:10px}
   .row>*{flex:1}
@@ -61,7 +72,10 @@
   .center{text-align:center;padding:30px 10px}
   .logo{font-size:34px}
   .role-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
-  .role-card{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:20px 12px;text-align:center;cursor:pointer}
+  .role-card{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:20px 12px;text-align:center;cursor:pointer;
+    transition: border-color 0.25s, box-shadow 0.25s, background-color 0.25s;
+  }
+  .role-card:active{background: var(--line);}
   .role-card.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(46,204,113,.25)}
   .role-card .ico{font-size:30px}
   .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#000;color:#fff;
@@ -119,7 +133,15 @@ const I18N = {
     loggedOut:"You have been logged out.", saved:"Saved.", posted:"Job posted.",
     refSubmitted:"Reference submitted. Worker must approve before it's shared.",
     noUser:"Please register or sign in first.",
-    privacy:"Your references stay private until you approve each employer. You can dispute any reference you believe is unfair."
+    privacy:"Your references stay private until you approve each employer. You can dispute any reference you believe is unfair.",
+    jobs:"Available Jobs",
+    contactEmployer:"Contact",
+    searchPlaceholder:"Search by skills, title, etc...",
+    filterLocation:"All Locations",
+    accessRequests:"Employer Access Requests",
+    approveAccess:"Approve",
+    denyAccess:"Deny",
+    noAccessRequests:"No access requests received."
   },
   st:{
     brand:"Molumo Lesotho Restaurant", navHome:"Lehae", navBrowse:"Fumana", navMe:"Profile",
@@ -149,7 +171,15 @@ const I18N = {
     loggedOut:"U tsoile.", saved:"E bolokiloe.", posted:"Mosebetsi o behiloe.",
     refSubmitted:"Tlhaloso e rometsoe. Mosebetsi o tlameha ho lumela pele e arolelana.",
     noUser:"Ka kopo ingolise kapa u kene pele.",
-    privacy:"Litlhaloso tsa hau li lula li patiloe ho fihlela u lumela mohlophisi ka mong. U ka phehisa tlhaloso efe kapa efe eo u nahanang e sa loka."
+    privacy:"Litlhaloso tsa hau li lula li patiloe ho fihlela u lumela mohlophisi ka mong. U ka phehisa tlhaloso efe kapa efe eo u nahanang e sa loka.",
+    jobs:"Mesebetsi e fumanehang",
+    contactEmployer:"Ikopanye",
+    searchPlaceholder:"Batla litsebo, mosebetsi...",
+    filterLocation:"Libaka tsohle",
+    accessRequests:"Likopo tsa ho Fumana Tlhaloso",
+    approveAccess:"Lumela",
+    denyAccess:"Hana",
+    noAccessRequests:"Ha ho likopo tsa ho fumana tse amohetsoeng."
   }
 };
 let LANG = localStorage.getItem('ls_lang') || 'en';
@@ -220,25 +250,28 @@ function roleGate(){
   </div>`;
 }
 let pickedRole=null;
+let authMode='register';
 function pickRole(r){ pickedRole=r;
+  authMode='register';
   document.getElementById('rc-worker').classList.toggle('sel',r==='worker');
   document.getElementById('rc-employer').classList.toggle('sel',r==='employer');
   const card=document.querySelector('.card');
   const form = document.getElementById('authForm');
-  if(form) return;
+  if(form) form.remove();
   const html = `
   <div class="card" id="authForm">
     <h3>${r==='worker'?T('worker'):T('employer')} — ${T('register')}</h3>
-    <label>${T('name')}</label><input id="a-name"/>
-    ${r==='employer'?`<label>${T('company')}</label><input id="a-company"/>`:''}
+    <div id="reg-fields">
+      <label>${T('name')}</label><input id="a-name"/>
+      ${r==='employer'?`<label>${T('company')}</label><input id="a-company"/>`:''}
+    </div>
     <label>${T('phone')}</label><input id="a-phone" inputmode="tel"/>
     <label>${T('password')}</label><input id="a-pass" type="password"/>
-    <button class="btn" onclick="doAuth(true)">${T('register')}</button>
+    <button class="btn" onclick="doAuth()">${T('register')}</button>
     <p class="note">${T('haveAccount')} <a class="link" onclick="switchAuth()">${T('login')}</a></p>
   </div>`;
   card.insertAdjacentHTML('afterend', html);
 }
-let authMode='register';
 function switchAuth(){ authMode = authMode==='register'?'login':'register';
   const f=document.getElementById('authForm');
   if(f){ f.querySelector('h3').textContent = (pickedRole==='worker'?T('worker'):T('employer'))+' — '+(authMode==='register'?T('register'):T('login'));
@@ -246,19 +279,32 @@ function switchAuth(){ authMode = authMode==='register'?'login':'register';
     f.querySelector('.note').innerHTML = authMode==='register'
       ? `${T('haveAccount')} <a class="link" onclick="switchAuth()">${T('login')}</a>`
       : `${T('noAccount')} <a class="link" onclick="switchAuth()">${T('register')}</a>`;
+    const regFields = document.getElementById('reg-fields');
+    if(regFields){
+      if(authMode==='register'){
+        regFields.classList.remove('hidden');
+      } else {
+        regFields.classList.add('hidden');
+      }
+    }
   }
 }
-function doAuth(isReg){
-  const name=document.getElementById('a-name').value.trim();
-  const phone=document.getElementById('a-phone').value.trim();
-  const pass=document.getElementById('a-pass').value;
-  const company=document.getElementById('a-company')?document.getElementById('a-company').value.trim():'';
-  if(!name||!phone||!pass){ toast('Please fill all fields'); return; }
+function doAuth(){
+  const isReg = authMode === 'register';
+  const nameInput = document.getElementById('a-name');
+  const name = nameInput ? nameInput.value.trim() : '';
+  const phone = document.getElementById('a-phone').value.trim();
+  const pass = document.getElementById('a-pass').value;
+  const companyInput = document.getElementById('a-company');
+  const company = companyInput ? companyInput.value.trim() : '';
+
   if(isReg){
+    if(!name||!phone||!pass){ toast('Please fill all fields'); return; }
     if(users.find(u=>u.phone===phone)){ toast('Phone already registered — sign in'); authMode='login'; switchAuth(); return; }
     const u={id:uid(),role:pickedRole,name,phone,company,password:pass};
     users.push(u); session=u.id; persist(); toast(T('saved')); render();
   } else {
+    if(!phone||!pass){ toast('Please fill all fields'); return; }
     const u=users.find(u=>u.phone===phone && u.password===pass && (pickedRole?u.role===pickedRole:true));
     if(!u){ toast('Not found. Check details.'); return; }
     session=u.id; persist(); render();
@@ -271,7 +317,7 @@ function go(screen){
   LANGROOT=screen;
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.screen===screen));
   if(screen==='home')    view.innerHTML = homeScreen();
-  if(screen==='browse')  view.innerHTML = browseWorkers();
+  if(screen==='browse')  view.innerHTML = browseScreen();
   if(screen==='me')      view.innerHTML = profileScreen();
 }
 
@@ -300,10 +346,47 @@ function homeScreen(){
   <button class="btn sec" onclick="logout()">${T('logout')}</button>`;
 }
 
+let searchQuery = '';
+let selectedLocation = '';
+
+function browseScreen(){
+  const u=me();
+  if(!u) return '';
+  if(u.role==='employer'){
+    return browseWorkers();
+  } else {
+    return browseJobs();
+  }
+}
+
 function browseWorkers(){
   const u=me();
   const isEmp = u.role==='employer';
-  const list = workers.map(w=>{
+
+  // Get unique locations of workers for filter options
+  const locations = [...new Set(workers.map(w=>w.location).filter(Boolean))];
+  const locOptions = `<option value="">${T('filterLocation')}</option>` +
+    locations.map(loc=>`<option value="${esc(loc)}" ${selectedLocation===loc?'selected':''}>${esc(loc)}</option>`).join('');
+
+  const filteredWorkers = workers.filter(w=>{
+    const wu=users.find(x=>x.id===w.userId);
+    if(!wu) return false;
+
+    // Check Search Query
+    if(searchQuery){
+      const q = searchQuery.toLowerCase();
+      const nameMatch = wu.name.toLowerCase().includes(q);
+      const skillsMatch = (w.skills||'').toLowerCase().includes(q);
+      if(!nameMatch && !skillsMatch) return false;
+    }
+
+    // Check Location Filter
+    if(selectedLocation && w.location !== selectedLocation) return false;
+
+    return true;
+  });
+
+  const list = filteredWorkers.map(w=>{
     const wu=users.find(x=>x.id===w.userId);
     const approved = isEmp && consents.find(c=>c.employerId===u.id && c.workerId===w.userId && c.approved);
     const refCount = refs.filter(r=>r.workerId===w.userId && r.status==='approved').length;
@@ -323,7 +406,103 @@ function browseWorkers(){
       ${refsHtml}
     </div>`;
   }).join('') || `<p class="sub">${T('noWorkers')}</p>`;
-  return `<h2>${T('workers')}</h2><p class="sub">${T('tagline')}</p>${list}`;
+
+  return `
+  <h2>${T('workers')}</h2>
+  <div class="card" style="padding: 12px; margin-bottom: 12px;">
+    <div style="display:flex; gap:8px;">
+      <input id="search-input" type="text" placeholder="${T('searchPlaceholder')}" value="${esc(searchQuery)}" oninput="updateSearch(this.value)" style="flex:2; padding:8px;"/>
+      <select id="location-select" onchange="updateLocationFilter(this.value)" style="flex:1; padding:8px;">
+        ${locOptions}
+      </select>
+    </div>
+  </div>
+  ${list}`;
+}
+
+function browseJobs(){
+  const u=me();
+
+  // Get unique locations of jobs for filter options
+  const locations = [...new Set(jobs.map(j=>j.location).filter(Boolean))];
+  const locOptions = `<option value="">${T('filterLocation')}</option>` +
+    locations.map(loc=>`<option value="${esc(loc)}" ${selectedLocation===loc?'selected':''}>${esc(loc)}</option>`).join('');
+
+  const filteredJobs = jobs.filter(j=>{
+    const emp = users.find(x=>x.id===j.employerId);
+    const empName = emp ? emp.company || emp.name : '';
+
+    // Check Search Query
+    if(searchQuery){
+      const q = searchQuery.toLowerCase();
+      const titleMatch = j.title.toLowerCase().includes(q);
+      const descMatch = (j.desc||'').toLowerCase().includes(q);
+      const companyMatch = empName.toLowerCase().includes(q);
+      if(!titleMatch && !descMatch && !companyMatch) return false;
+    }
+
+    // Check Location Filter
+    if(selectedLocation && j.location !== selectedLocation) return false;
+
+    return true;
+  });
+
+  const list = filteredJobs.map(j=>{
+    const emp = users.find(x=>x.id===j.employerId);
+    const companyName = emp ? emp.company || emp.name : 'Employer';
+    const phone = emp ? emp.phone : '';
+
+    return `<div class="list-item">
+      <div class="top">
+        <div>
+          <div class="name">${esc(j.title)}</div>
+          <div class="muted" style="font-size:12px;">${esc(companyName)}</div>
+        </div>
+        <span class="pill green">${esc(j.wage||'—')}</span>
+      </div>
+      <div class="muted" style="margin-top:6px;">${esc(j.desc||'')}</div>
+      <div class="muted" style="font-size:12px; margin-top:4px;">📍 ${esc(j.location||'—')}</div>
+      ${phone ? `<button class="btn sm" onclick="contactEmployer('${esc(phone)}')">${T('contactEmployer')} 📞</button>` : ''}
+    </div>`;
+  }).join('') || `<p class="sub">${T('noJobs')}</p>`;
+
+  return `
+  <h2>${T('jobs')}</h2>
+  <div class="card" style="padding: 12px; margin-bottom: 12px;">
+    <div style="display:flex; gap:8px;">
+      <input id="search-input" type="text" placeholder="${T('searchPlaceholder')}" value="${esc(searchQuery)}" oninput="updateSearch(this.value)" style="flex:2; padding:8px;"/>
+      <select id="location-select" onchange="updateLocationFilter(this.value)" style="flex:1; padding:8px;">
+        ${locOptions}
+      </select>
+    </div>
+  </div>
+  ${list}`;
+}
+
+function updateSearch(val){
+  searchQuery = val;
+  // Live filter list without full page reload/jump
+  const screen = LANGROOT;
+  if(screen==='browse'){
+    const mainView = document.getElementById('view');
+    if(mainView) mainView.innerHTML = browseScreen();
+    // Refocus the input and put cursor at end
+    const input = document.getElementById('search-input');
+    if(input){
+      input.focus();
+      input.setSelectionRange(val.length, val.length);
+    }
+  }
+}
+
+function updateLocationFilter(val){
+  selectedLocation = val;
+  go('browse');
+}
+
+function contactEmployer(phone){
+  // Initiate phone call or send Whatsapp message
+  window.open(`tel:${phone}`);
 }
 
 function requestRefs(workerId){
@@ -353,9 +532,26 @@ function profileScreen(){
         <div class="top"><div class="name">${esc(e?e.name:'Employer')}</div>${statusPill}</div>
         <div class="muted">${T('rating')}: ${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div>
         <div class="muted">${esc(r.text)}</div>
-        ${r.status!=='disputed'?`<button class="btn sm danger" onclick="disputeRef('${r.id}')">${T('dispute')}</button>`:`<button class="btn sm" onclick="resolveRef('${r.id}')">${T('resolve')}</button>`}
+        <div style="margin-top:6px;">
+          ${r.status==='pending_consent'?`<button class="btn sm" style="background:var(--accent);color:#06231a;" onclick="approveRef('${r.id}')">${T('approveAccess')}</button>`:''}
+          ${r.status!=='disputed'?`<button class="btn sm danger" onclick="disputeRef('${r.id}')">${T('dispute')}</button>`:`<button class="btn sm" onclick="resolveRef('${r.id}')">${T('resolve')}</button>`}
+        </div>
       </div>`;
     }).join('') || `<p class="sub">${T('noWorkers')}</p>`;
+
+    // Get pending consent requests from employers
+    const pendingConsents = consents.filter(c=>c.workerId===u.id && !c.approved);
+    const consentHtml = pendingConsents.map(c=>{
+      const emp = users.find(x=>x.id===c.employerId);
+      const empName = emp ? emp.company || emp.name : 'Employer';
+      return `<div class="list-item">
+        <div class="name">${esc(empName)}</div>
+        <p class="note" style="margin:4px 0 8px;">${T('consentAsk')}</p>
+        <button class="btn sm" style="background:var(--accent);color:#06231a;" onclick="approveConsent('${c.employerId}','${u.id}')">${T('approveAccess')}</button>
+        <button class="btn sm danger" onclick="denyConsent('${c.employerId}','${u.id}')">${T('denyAccess')}</button>
+      </div>`;
+    }).join('') || `<p class="sub" style="font-size:13px;color:var(--muted);">${T('noAccessRequests')}</p>`;
+
     return `
     <h2>${T('navMe')}</h2>
     <div class="card">
@@ -366,6 +562,12 @@ function profileScreen(){
       <label>${T('location')}</label><input id="cv-loc" value="${esc(w.location||'')}"/>
       <button class="btn" onclick="saveCv()">${T('saveCv')}</button>
     </div>
+
+    <div class="card">
+      <h3>${T('accessRequests')}</h3>
+      ${consentHtml}
+    </div>
+
     <div class="card">
       <h3>${T('refs')}</h3>
       ${refHtml}
@@ -428,8 +630,19 @@ function submitRef(){
   refs.push({id:uid(),workerId,employerId:session,rating,text,status:'pending_consent'});
   persist(); toast(T('refSubmitted')); go('me');
 }
+function approveRef(id){ const r=refs.find(x=>x.id===id); if(r){r.status='approved';persist();toast(T('approved'));go('me');} }
 function disputeRef(id){ const r=refs.find(x=>x.id===id); if(r){r.status='disputed';persist();toast(T('disputed'));go('me');} }
 function resolveRef(id){ const r=refs.find(x=>x.id===id); if(r){r.status='pending_consent';persist();toast(T('pendingConsent'));go('me');} }
+function approveConsent(employerId, workerId){
+  let c = consents.find(x=>x.employerId===employerId && x.workerId===workerId);
+  if(c){ c.approved = true; } else { consents.push({employerId, workerId, approved:true}); }
+  persist(); toast(T('consentGiven')); go('me');
+}
+function denyConsent(employerId, workerId){
+  // Remove consent request or mark as false
+  consents = consents.filter(x=>!(x.employerId===employerId && x.workerId===workerId));
+  persist(); toast(T('consentDenied')); go('me');
+}
 function logout(){ session=null; persist(); toast(T('loggedOut')); render(); }
 
 /* ===================== Nav + lang ===================== */
