@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Lits'ebeletso Tsa Restaurant | Restaurant Staffing Lesotho</title>
+<style>
+  :root{
+    --bg:#0f1b17; --panel:#16271f; --panel2:#1d3329; --accent:#2ecc71; --accent2:#27ae60;
+    --text:#e8f3ee; --muted:#9db5a8; --danger:#e74c3c; --warn:#f1c40f; --line:#2a4438;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px; line-height:1.45;
+  }
+  .app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+  header{
+    position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);
+    padding:12px 14px;display:flex;align-items:center;justify-content:space-between;
+  }
+  header .brand{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+  header .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+  .langbtn{background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    padding:6px 10px;border-radius:8px;font-size:13px;cursor:pointer}
+  main{flex:1;padding:16px 14px 90px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .card h3{margin:0 0 10px;font-size:15px}
+  h2{font-size:18px;margin:0 0 6px}
+  p.sub{color:var(--muted);margin:0 0 16px;font-size:13.5px}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  input,textarea,select{
+    width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    padding:11px 12px;border-radius:10px;font-size:15px;font-family:inherit;
+  }
+  textarea{min-height:80px;resize:vertical}
+  .btn{display:block;width:100%;background:var(--accent);color:#06231a;font-weight:700;
+    border:none;padding:13px;border-radius:11px;font-size:15px;cursor:pointer;margin-top:10px}
+  .btn.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .btn.danger{background:var(--danger);color:#fff}
+  .btn.sm{display:inline-block;width:auto;padding:8px 12px;font-size:13px;margin:4px 4px 0 0}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  .pill{display:inline-block;font-size:11px;padding:3px 8px;border-radius:20px;font-weight:700}
+  .pill.green{background:rgba(46,204,113,.18);color:var(--accent)}
+  .pill.amber{background:rgba(241,196,15,.18);color:var(--warn)}
+  .pill.red{background:rgba(231,76,60,.18);color:#ff8a7a}
+  .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;
+    display:flex;background:var(--panel);border-top:1px solid var(--line);z-index:6}
+  .nav button{flex:1;background:none;border:none;color:var(--muted);padding:10px 4px;font-size:11px;
+    cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .nav button.active{color:var(--accent)}
+  .nav button .ico{font-size:18px}
+  .hidden{display:none}
+  .list-item{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:12px;margin-bottom:10px}
+  .list-item .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .list-item .name{font-weight:700}
+  .muted{color:var(--muted);font-size:13px}
+  .center{text-align:center;padding:30px 10px}
+  .logo{font-size:34px}
+  .role-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+  .role-card{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:20px 12px;text-align:center;cursor:pointer}
+  .role-card.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(46,204,113,.25)}
+  .role-card .ico{font-size:30px}
+  .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#000;color:#fff;
+    padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:.3s;z-index:20;max-width:90%}
+  .toast.show{opacity:.95}
+  .badge{background:var(--accent);color:#06231a;border-radius:10px;font-size:10px;padding:1px 6px;font-weight:700}
+  .consent-box{background:rgba(241,196,15,.08);border:1px solid rgba(241,196,15,.3);border-radius:10px;padding:12px;margin-top:10px}
+  .note{font-size:12.5px;color:var(--muted);margin-top:8px}
+  a.link{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><span class="dot"></span><span id="brandText">Lits'ebeletso Tsa Restaurant</span></div>
+    <button class="langbtn" id="langBtn">EN / ST</button>
+  </header>
+  <main id="view"></main>
+  <nav class="nav hidden" id="nav">
+    <button data-screen="home"><span class="ico">🏠</span><span data-i18n="navHome">Home</span></button>
+    <button data-screen="browse"><span class="ico">🔎</span><span data-i18n="navBrowse">Browse</span></button>
+    <button data-screen="me"><span class="ico">👤</span><span data-i18n="navMe">Profile</span></button>
+  </nav>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ===================== i18n ===================== */
+const I18N = {
+  en:{
+    brand:"Restaurant Staffing Lesotho", navHome:"Home", navBrowse:"Browse", navMe:"Profile",
+    tagline:"Find hospitality work or hire staff — across Lesotho, even on low data.",
+    chooseRole:"Choose how you will use the app", worker:"Worker", employer:"Employer",
+    workerDesc:"Upload your CV, build a work history, control who sees your references.",
+    employerDesc:"Post jobs, find vetted staff, request references with consent.",
+    register:"Create account", login:"Sign in", name:"Full name", phone:"Phone number",
+    company:"Company / Restaurant name", password:"Password (demo)",
+    haveAccount:"Already have an account? Sign in", noAccount:"New here? Create account",
+    continue:"Continue", logout:"Log out",
+    cvTitle:"Your CV", exp:"Years of experience", skills:"Skills (cooking, serving, cleaning...)",
+    avail:"Availability", location:"Area / Town", saveCv:"Save CV",
+    postJob:"Post a job", jobTitle:"Job title", wage:"Pay (Malisoti / month)",
+    jobDesc:"Description", post:"Post job",
+    myJobs:"My job posts", noJobs:"No jobs posted yet.",
+    workers:"Available workers", noWorkers:"No worker profiles yet.",
+    refs:"References", leaveRef:"Leave reference", rating:"Rating (1-5)",
+    refText:"Note for this worker", submitRef:"Submit reference",
+    requestRef:"Request references", pendingConsent:"Awaiting worker consent",
+    approved:"Approved", disputed:"Disputed", dispute:"Dispute", resolve:"Resolve",
+    approve:"Approve sharing", deny:"Deny",
+    consentAsk:"This employer wants to view your references. Approve to share.",
+    consentGiven:"You approved sharing with this employer.",
+    consentDenied:"You denied sharing with this employer.",
+    refVisibleTo:"Visible to", you:"you", thisEmployer:"this employer",
+    loggedOut:"You have been logged out.", saved:"Saved.", posted:"Job posted.",
+    refSubmitted:"Reference submitted. Worker must approve before it's shared.",
+    noUser:"Please register or sign in first.",
+    privacy:"Your references stay private until you approve each employer. You can dispute any reference you believe is unfair."
+  },
+  st:{
+    brand:"Lits'ebeletso Tsa Restaurant", navHome:"Lehae", navBrowse:"Fumana", navMe:"Profile",
+    tagline:"Fumana mosebetsi oa hoteleng kapa hira basebetsi — ho pholletsa le Lesotho, le marang-rang a fokolang.",
+    chooseRole:"Khetha mokhoa oo u tla sebelisa sesebelisoa", worker:"Mosebetsi", employer:"Mohlophisi",
+    workerDesc:"Kenya CV ea hau, haha nalane ea mosebetsi, laola hore na mang a bona litlhaloso.",
+    employerDesc:"Beha mesebetsi, fumana basebetsi ba hlahlobisitsoeng, kopa litlhaloso ka tumello.",
+    register:"Etsa ak'haunte", login:"Kena", name:"Lebitso lohle", phone:"Nomoro ea mohala",
+    company:"Lebitso la k'hamphani / reschorenteng", password:"Password (papiso)",
+    haveAccount:"O se o lutse? Kena", noAccount:"Mocha? Etsa ak'haunte",
+    continue:"Tsoela pele", logout:"Tsoa",
+    cvTitle:"CV ea hau", exp:"Lilemo tsa boiphihlelo", skills:"Boiphihlelo (ho pheha, ho sebeletsa, ho hloekisa...)",
+    avail:"Nako ea ho fumaneha", location:"Sebaka / Toropo", saveCv:"Boloka CV",
+    postJob:"Beha mosebetsi", jobTitle:"Lebitso la mosebetsi", wage:"Moputso (Malisoti / kgwedi)",
+    jobDesc:"Tlhaloso", post:"Beha mosebetsi",
+    myJobs:"Mesebetsi ea ka", noJobs:"Ha ho mosebetsi o behiloeng.",
+    workers:"Basebetsi ba fumanehang", noWorkers:"Ha ho profile ea mosebetsi.",
+    refs:"Litlhaloso", leaveRef:"Siuoa tlhaloso", rating:"Lenane (1-5)",
+    refText:"Tlhaloso bakeng sa mosebetsi enoa", submitRef:"Romella tlhaloso",
+    requestRef:"Kopa litlhaloso", pendingConsent:"E emetse tumello ea mosebetsi",
+    approved:"E lumelletsoe", disputed:"E phehisanoa", dispute:"Phehisa", resolve:"Rarolla",
+    approve:"Lumela ho arolelana", deny:"Hana",
+    consentAsk:"Mohlophisi enoa o batla ho bona litlhaloso tsa hau. Lumela ho arolelana.",
+    consentGiven:"U lumelletse ho arolelana le mohlophisi enoa.",
+    consentDenied:"U hanne ho arolelana le mohlophisi enoa.",
+    refVisibleTo:"E bonoa ke", you:"wena", thisEmployer:"mohlophisi enoa",
+    loggedOut:"U tsoile.", saved:"E bolokiloe.", posted:"Mosebetsi o behiloe.",
+    refSubmitted:"Tlhaloso e rometsoe. Mosebetsi o tlameha ho lumela pele e arolelana.",
+    noUser:"Ka kopo ingolise kapa u kene pele.",
+    privacy:"Litlhaloso tsa hau li lula li patiloe ho fihlela u lumela mohlophisi ka mong. U ka phehisa tlhaloso efe kapa efe eo u nahanang e sa loka."
+  }
+};
+let LANG = localStorage.getItem('ls_lang') || 'en';
+const T = (k)=> (I18N[LANG][k] ?? I18N.en[k] ?? k);
+
+/* ===================== DB (offline-first via localStorage) ===================== */
+const DB = {
+  get(k, d){ try{ return JSON.parse(localStorage.getItem('ls_'+k)) ?? d; }catch(e){ return d; } },
+  set(k, v){ localStorage.setItem('ls_'+k, JSON.stringify(v)); }
+};
+let users   = DB.get('users', []);       // {id,role,name,phone,company,password}
+let workers = DB.get('workers', []);     // {userId, exp, skills, avail, location}
+let jobs    = DB.get('jobs', []);        // {id, employerId, title, wage, desc, location}
+let refs    = DB.get('refs', []);        // {id, workerId, employerId, rating, text, status}
+let consents= DB.get('consents', []);    // {employerId, workerId, approved:bool}
+let session = DB.get('session', null);   // userId
+
+function persist(){
+  DB.set('users',users); DB.set('workers',workers); DB.set('jobs',jobs);
+  DB.set('refs',refs); DB.set('consents',consents); DB.set('session',session);
+}
+const uid = ()=> Math.random().toString(36).slice(2,10);
+const me = ()=> users.find(u=>u.id===session);
+const esc = (s)=> String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ===================== UI helpers ===================== */
+const view = document.getElementById('view');
+const nav  = document.getElementById('nav');
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200); }
+function applyI18n(){ document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=T(e.dataset.i18n));
+  document.getElementById('brandText').textContent = T('brand'); }
+
+function render(){
+  applyI18n();
+  if(!session){
+    if(!me()){
+      view.innerHTML = roleGate();
+      nav.classList.add('hidden');
+      return;
+    }
+  }
+  nav.classList.remove('hidden');
+  go(LANGROOT || 'home');
+}
+let LANGROOT='home';
+
+function roleGate(){
+  // Called when no session: show role choice -> register/login
+  return `
+  <div class="center">
+    <div class="logo">🍽️</div>
+    <p class="sub" style="margin-top:10px">${T('tagline')}</p>
+  </div>
+  <div class="card">
+    <h3>${T('chooseRole')}</h3>
+    <div class="role-grid">
+      <div class="role-card" id="rc-worker" onclick="pickRole('worker')">
+        <div class="ico">👷</div><div style="font-weight:700;margin-top:6px">${T('worker')}</div>
+        <div class="muted" style="font-size:12px;margin-top:4px">${T('workerDesc')}</div>
+      </div>
+      <div class="role-card" id="rc-employer" onclick="pickRole('employer')">
+        <div class="ico">🏢</div><div style="font-weight:700;margin-top:6px">${T('employer')}</div>
+        <div class="muted" style="font-size:12px;margin-top:4px">${T('employerDesc')}</div>
+      </div>
+    </div>
+  </div>`;
+}
+let pickedRole=null;
+function pickRole(r){ pickedRole=r;
+  document.getElementById('rc-worker').classList.toggle('sel',r==='worker');
+  document.getElementById('rc-employer').classList.toggle('sel',r==='employer');
+  const card=document.querySelector('.card');
+  const form = document.getElementById('authForm');
+  if(form) return;
+  const html = `
+  <div class="card" id="authForm">
+    <h3>${r==='worker'?T('worker'):T('employer')} — ${T('register')}</h3>
+    <label>${T('name')}</label><input id="a-name"/>
+    ${r==='employer'?`<label>${T('company')}</label><input id="a-company"/>`:''}
+    <label>${T('phone')}</label><input id="a-phone" inputmode="tel"/>
+    <label>${T('password')}</label><input id="a-pass" type="password"/>
+    <button class="btn" onclick="doAuth(true)">${T('register')}</button>
+    <p class="note">${T('haveAccount')} <a class="link" onclick="switchAuth()">${T('login')}</a></p>
+  </div>`;
+  card.insertAdjacentHTML('afterend', html);
+}
+let authMode='register';
+function switchAuth(){ authMode = authMode==='register'?'login':'register';
+  const f=document.getElementById('authForm');
+  if(f){ f.querySelector('h3').textContent = (pickedRole==='worker'?T('worker'):T('employer'))+' — '+(authMode==='register'?T('register'):T('login'));
+    f.querySelector('.btn').textContent = authMode==='register'?T('register'):T('login');
+    f.querySelector('.note').innerHTML = authMode==='register'
+      ? `${T('haveAccount')} <a class="link" onclick="switchAuth()">${T('login')}</a>`
+      : `${T('noAccount')} <a class="link" onclick="switchAuth()">${T('register')}</a>`;
+  }
+}
+function doAuth(isReg){
+  const name=document.getElementById('a-name').value.trim();
+  const phone=document.getElementById('a-phone').value.trim();
+  const pass=document.getElementById('a-pass').value;
+  const company=document.getElementById('a-company')?document.getElementById('a-company').value.trim():'';
+  if(!name||!phone||!pass){ toast('Please fill all fields'); return; }
+  if(isReg){
+    if(users.find(u=>u.phone===phone)){ toast('Phone already registered — sign in'); authMode='login'; switchAuth(); return; }
+    const u={id:uid(),role:pickedRole,name,phone,company,password:pass};
+    users.push(u); session=u.id; persist(); toast(T('saved')); render();
+  } else {
+    const u=users.find(u=>u.phone===phone && u.password===pass && (pickedRole?u.role===pickedRole:true));
+    if(!u){ toast('Not found. Check details.'); return; }
+    session=u.id; persist(); render();
+  }
+}
+
+/* ===================== Screens ===================== */
+function go(screen){
+  if(!session){ render(); return; }
+  LANGROOT=screen;
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.screen===screen));
+  if(screen==='home')    view.innerHTML = homeScreen();
+  if(screen==='browse')  view.innerHTML = me().role==='employer'?employerBrowse():workerBrowse();
+  if(screen==='me')      view.innerHTML = profileScreen();
+}
+
+function homeScreen(){
+  const u=me();
+  const myJobs = jobs.filter(j=>j.employerId===u.id).length;
+  const myRefs = refs.filter(r=>r.workerId===u.id).length;
+  const pending = refs.filter(r=>r.workerId===u.id && r.status==='pending_consent').length;
+  return `
+  <h2>${T('brand')}</h2>
+  <p class="sub">${T('tagline')}</p>
+  <div class="card">
+    <h3>${u.role==='worker'?T('worker'):T('employer')}: ${esc(u.name)}</h3>
+    <div class="muted">${esc(u.phone)} ${u.company?(' · '+esc(u.company)):''}</div>
+    ${u.role==='worker'?`
+      <div class="row" style="margin-top:12px">
+        <div class="list-item" style="margin:0"><div class="name">${T('refs')}</div><div>${myRefs}</div></div>
+        <div class="list-item" style="margin:0"><div class="name">${T('pendingConsent')}</div><div>${pending}</div></div>
+      </div>
+      <div class="consent-box note">${T('privacy')}</div>
+    `:`
+      <div class="list-item" style="margin-top:12px"><div class="name">${T('myJobs')}</div><div>${myJobs}</div></div>
+    `}
+  </div>
+  <button class="btn sec" onclick="go('browse')">${T(u.role==='worker'?T('workers'):T('workers'))} →</button>
+  <button class="btn sec" onclick="logout()">${T('logout')}</button>`;
+}
+
+function workerBrowse(){
+  const list = workers.map(w=>{
+    const u=users.find(x=>x.id===w.userId);
+    return `<div class="list-item">
+      <div class="top"><div class="name">${esc(u.name)}</div><span class="pill green">${esc(w.location||'—')}</span></div>
+      <div class="muted">${T('exp')}: ${esc(w.exp||'—')} · ${esc(w.skills||'')}</div>
+      <div class="muted">${T('avail')}: ${esc(w.avail||'—')}</div>
+      <button class="btn sm" onclick="requestRefs('${w.userId}')">${T('requestRef')}</button>
+    </div>`;
+  }).join('') || `<p class="sub">${T('noWorkers')}</p>`;
+  return `<h2>${T('workers')}</h2><p class="sub">${T('tagline')}</p>${list}`;
+}
+
+function employerBrowse(){
+  return homeScreen(); // workers browse their own references in Profile
+}
+
+function requestRefs(workerId){
+  const exists=consents.find(c=>c.employerId===session && c.workerId===workerId);
+  if(exists && exists.approved){ toast(T('approved')); return; }
+  if(exists && !exists.approved){ toast(T('consentDenied')); return; }
+  consents.push({employerId:session, workerId, approved:false});
+  persist(); toast(T('requestRef')+' — '+T('pendingConsent'));
+  // simulate worker approval prompt for demo
+  setTimeout(()=>{
+    const c=consents.find(c=>c.employerId===session && c.workerId===workerId);
+    if(c && !c.approved){ const ok=confirm(T('consentAsk')); c.approved=ok; persist(); toast(ok?T('consentGiven'):T('consentDenied')); }
+  },300);
+}
+
+function profileScreen(){
+  const u=me();
+  if(u.role==='worker'){
+    const w=workers.find(x=>x.userId===u.id) || {};
+    const myRefs = refs.filter(r=>r.workerId===u.id);
+    const refHtml = myRefs.map(r=>{
+      const e=users.find(x=>x.id===r.employerId);
+      const statusPill = r.status==='disputed'?'<span class="pill red">'+T('disputed')+'</span>'
+        : r.status==='pending_consent'?'<span class="pill amber">'+T('pendingConsent')+'</span>'
+        : '<span class="pill green">'+T('approved')+'</span>';
+      return `<div class="list-item">
+        <div class="top"><div class="name">${esc(e?e.name:'Employer')}</div>${statusPill}</div>
+        <div class="muted">${T('rating')}: ${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div>
+        <div class="muted">${esc(r.text)}</div>
+        ${r.status!=='disputed'?`<button class="btn sm danger" onclick="disputeRef('${r.id}')">${T('dispute')}</button>`:`<button class="btn sm" onclick="resolveRef('${r.id}')">${T('resolve')}</button>`}
+      </div>`;
+    }).join('') || `<p class="sub">${T('noWorkers')}</p>`;
+    return `
+    <h2>${T('navMe')}</h2>
+    <div class="card">
+      <h3>${T('cvTitle')}</h3>
+      <label>${T('exp')}</label><input id="cv-exp" value="${esc(w.exp||'')}"/>
+      <label>${T('skills')}</label><textarea id="cv-skills">${esc(w.skills||'')}</textarea>
+      <label>${T('avail')}</label><input id="cv-avail" value="${esc(w.avail||'')}"/>
+      <label>${T('location')}</label><input id="cv-loc" value="${esc(w.location||'')}"/>
+      <button class="btn" onclick="saveCv()">${T('saveCv')}</button>
+    </div>
+    <div class="card">
+      <h3>${T('refs')}</h3>
+      ${refHtml}
+      <div class="consent-box note">${T('privacy')}</div>
+    </div>`;
+  } else {
+    const myJobs = jobs.filter(j=>j.employerId===u.id);
+    const jobHtml = myJobs.map(j=>`<div class="list-item">
+      <div class="top"><div class="name">${esc(j.title)}</div><span class="pill green">${esc(j.wage||'—')}</span></div>
+      <div class="muted">${esc(j.location||'')}</div><div class="muted">${esc(j.desc)}</div>
+    </div>`).join('') || `<p class="sub">${T('noJobs')}</p>`;
+    return `
+    <h2>${T('navMe')}</h2>
+    <div class="card">
+      <h3>${T('postJob')}</h3>
+      <label>${T('jobTitle')}</label><input id="j-title"/>
+      <label>${T('wage')}</label><input id="j-wage" inputmode="numeric"/>
+      <label>${T('location')}</label><input id="j-loc"/>
+      <label>${T('jobDesc')}</label><textarea id="j-desc"></textarea>
+      <button class="btn" onclick="postJob()">${T('post')}</button>
+    </div>
+    <div class="card"><h3>${T('myJobs')}</h3>${jobHtml}</div>
+    <div class="card">
+      <h3>${T('leaveRef')}</h3>
+      <label>${T('workers')}</label>
+      <select id="r-worker">${workers.map(w=>{const uu=users.find(x=>x.id===w.userId);return `<option value="${w.userId}">${esc(uu.name)} — ${esc(w.location||'')}</option>`}).join('')||''}</select>
+      <label>${T('rating')}</label><select id="r-rating">${[5,4,3,2,1].map(n=>`<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select>
+      <label>${T('refText')}</label><textarea id="r-text"></textarea>
+      <button class="btn" onclick="submitRef()">${T('submitRef')}</button>
+      <div class="consent-box note">${T('privacy')}</div>
+    </div>`;
+  }
+}
+
+function saveCv(){
+  const u=me();
+  const exp=document.getElementById('cv-exp').value.trim();
+  const skills=document.getElementById('cv-skills').value.trim();
+  const avail=document.getElementById('cv-avail').value.trim();
+  const location=document.getElementById('cv-loc').value.trim();
+  let w=workers.find(x=>x.userId===u.id);
+  if(w){ Object.assign(w,{exp,skills,avail,location}); }
+  else workers.push({userId:u.id,exp,skills,avail,location});
+  persist(); toast(T('saved'));
+}
+function postJob(){
+  const title=document.getElementById('j-title').value.trim();
+  const wage=document.getElementById('j-wage').value.trim();
+  const location=document.getElementById('j-loc').value.trim();
+  const desc=document.getElementById('j-desc').value.trim();
+  if(!title||!desc){ toast('Add title and description'); return; }
+  jobs.push({id:uid(),employerId:session,title,wage,location,desc});
+  persist(); toast(T('posted')); go('me');
+}
+function submitRef(){
+  const workerId=document.getElementById('r-worker').value;
+  const rating=parseInt(document.getElementById('r-rating').value);
+  const text=document.getElementById('r-text').value.trim();
+  if(!workerId||!text){ toast('Select worker and write a note'); return; }
+  refs.push({id:uid(),workerId,employerId:session,rating,text,status:'pending_consent'});
+  persist(); toast(T('refSubmitted')); go('me');
+}
+function disputeRef(id){ const r=refs.find(x=>x.id===id); if(r){r.status='disputed';persist();toast(T('disputed'));go('me');} }
+function resolveRef(id){ const r=refs.find(x=>x.id===id); if(r){r.status='pending_consent';persist();toast(T('pendingConsent'));go('me');} }
+function logout(){ session=null; persist(); toast(T('loggedOut')); render(); }
+
+/* ===================== Nav + lang ===================== */
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.screen));
+document.getElementById('langBtn').onclick=()=>{ LANG = LANG==='en'?'st':'en'; localStorage.setItem('ls_lang',LANG); applyI18n();
+  if(session) go(LANGROOT); else roleGate(); };
+
+/* ===================== Boot ===================== */
+render();
+</script>
+</body>
+</html>
