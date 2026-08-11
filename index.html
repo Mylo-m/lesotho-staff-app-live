@@ -216,6 +216,7 @@ function roleGate(){
         <div class="muted" style="font-size:12px;margin-top:4px">${T('employerDesc')}</div>
       </div>
     </div>
+    <p class="note" style="text-align:center;margin-top:14px"><a class="link" onclick="resetDemo()">Reset demo data</a></p>
   </div>`;
 }
 let pickedRole=null;
@@ -270,7 +271,7 @@ function go(screen){
   LANGROOT=screen;
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.screen===screen));
   if(screen==='home')    view.innerHTML = homeScreen();
-  if(screen==='browse')  view.innerHTML = me().role==='employer'?employerBrowse():workerBrowse();
+  if(screen==='browse')  view.innerHTML = browseWorkers();
   if(screen==='me')      view.innerHTML = profileScreen();
 }
 
@@ -299,21 +300,30 @@ function homeScreen(){
   <button class="btn sec" onclick="logout()">${T('logout')}</button>`;
 }
 
-function workerBrowse(){
+function browseWorkers(){
+  const u=me();
+  const isEmp = u.role==='employer';
   const list = workers.map(w=>{
-    const u=users.find(x=>x.id===w.userId);
+    const wu=users.find(x=>x.id===w.userId);
+    const approved = isEmp && consents.find(c=>c.employerId===u.id && c.workerId===w.userId && c.approved);
+    const refCount = refs.filter(r=>r.workerId===w.userId && r.status==='approved').length;
+    let refsHtml='';
+    if(approved){
+      refsHtml = refs.filter(r=>r.workerId===w.userId && r.status==='approved').map(r=>{
+        const e=users.find(x=>x.id===r.employerId);
+        return `<div class="note" style="margin-top:6px">${esc(e?e.name:'Employer')} · ${'★'.repeat(r.rating)} — ${esc(r.text)}</div>`;
+      }).join('');
+    }
     return `<div class="list-item">
-      <div class="top"><div class="name">${esc(u.name)}</div><span class="pill green">${esc(w.location||'—')}</span></div>
+      <div class="top"><div class="name">${esc(wu.name)}</div><span class="pill green">${esc(w.location||'—')}</span></div>
       <div class="muted">${T('exp')}: ${esc(w.exp||'—')} · ${esc(w.skills||'')}</div>
       <div class="muted">${T('avail')}: ${esc(w.avail||'—')}</div>
-      <button class="btn sm" onclick="requestRefs('${w.userId}')">${T('requestRef')}</button>
+      ${refCount?`<div class="muted">${T('refs')}: ${refCount} · ${T('approved')}</div>`:''}
+      ${isEmp?`<button class="btn sm" onclick="requestRefs('${w.userId}')">${approved?T('approved'):T('requestRef')}</button>`:''}
+      ${refsHtml}
     </div>`;
   }).join('') || `<p class="sub">${T('noWorkers')}</p>`;
   return `<h2>${T('workers')}</h2><p class="sub">${T('tagline')}</p>${list}`;
-}
-
-function employerBrowse(){
-  return homeScreen(); // workers browse their own references in Profile
 }
 
 function requestRefs(workerId){
@@ -325,7 +335,7 @@ function requestRefs(workerId){
   // simulate worker approval prompt for demo
   setTimeout(()=>{
     const c=consents.find(c=>c.employerId===session && c.workerId===workerId);
-    if(c && !c.approved){ const ok=confirm(T('consentAsk')); c.approved=ok; persist(); toast(ok?T('consentGiven'):T('consentDenied')); }
+    if(c && !c.approved){ const ok=confirm(T('consentAsk')); c.approved=ok; persist(); toast(ok?T('consentGiven'):T('consentDenied')); if(ok && LANGROOT==='browse') go('browse'); }
   },300);
 }
 
@@ -426,6 +436,62 @@ function logout(){ session=null; persist(); toast(T('loggedOut')); render(); }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.screen));
 document.getElementById('langBtn').onclick=()=>{ LANG = LANG==='en'?'st':'en'; localStorage.setItem('ls_lang',LANG); applyI18n();
   if(session) go(LANGROOT); else roleGate(); };
+
+/* ===================== Seed demo data ===================== */
+function seedDemo(){
+  const su=[], sw=[], sj=[], sr=[], sc=[];
+  const addUser=(role,name,phone,company)=>{const id=uid();su.push({id,role,name,phone,company:company||'',password:'demo'});return id;};
+  const wk=[
+    {name:"Lineo Mokoena",phone:"+266 5800 1234",exp:"5",skills:"Cooking, grilling, kitchen hygiene",avail:"Full-time, weekdays",location:"Maseru"},
+    {name:"Tšepo Nkuebe",phone:"+266 5811 2233",exp:"3",skills:"Waiting tables, cashier, customer service",avail:"Weekends & evenings",location:"Leribe"},
+    {name:"'Mampho Khotso",phone:"+266 5822 3344",exp:"7",skills:"Head cook, menu planning, training",avail:"Full-time",location:"Mafeteng"},
+    {name:"Thabo Letsie",phone:"+266 5833 4455",exp:"2",skills:"Dishwashing, cleaning, stock",avail:"Part-time",location:"Berea"},
+    {name:"Naledi Ramatlapeng",phone:"+266 5844 5566",exp:"4",skills:"Barista, baking, catering",avail:"Mornings",location:"Maseru"},
+    {name:"Sello Mothebesoane",phone:"+266 5855 6677",exp:"6",skills:"Chef, butchery, food safety",avail:"Full-time",location:"Mohale's Hoek"},
+    {name:"Keneuoe Tšita",phone:"+266 5866 7788",exp:"1",skills:"Server, hostess",avail:"Evenings & weekends",location:"Quthing"}
+  ];
+  const wIds=wk.map(w=>{const id=addUser('worker',w.name,w.phone);sw.push({userId:id,exp:w.exp,skills:w.skills,avail:w.avail,location:w.location});return id;});
+  const em=[
+    {name:"Khotso Kitchen"},{name:"Maluti View Restaurant"},{name:"Thaba-Bosiu Lodge"},
+    {name:"Maseru Grill"},{name:"Limpho's Café"}
+  ];
+  const eIds=em.map(e=>addUser('employer',e.name,"+266 5900 "+String(Math.floor(1000+Math.random()*8999)),e.name));
+  const jb=[
+    {ei:0,title:"Waiter / Waitress",wage:"M2,800",location:"Maseru",desc:"Serve customers, take orders, keep tables clean. Friendly and reliable."},
+    {ei:1,title:"Junior Chef",wage:"M3,500",location:"Leribe",desc:"Assist head chef, prep ingredients, maintain kitchen hygiene."},
+    {ei:2,title:"Kitchen Hand",wage:"M2,500",location:"Maseru",desc:"Washing, cleaning, basic food prep. No experience needed."},
+    {ei:3,title:"Grill Cook",wage:"M3,800",location:"Maseru",desc:"Meat and grill station. Experience with open flame preferred."},
+    {ei:4,title:"Barista",wage:"M3,000",location:"Maseru",desc:"Coffee, smoothies, light baking. Morning shifts."},
+    {ei:0,title:"Cleaner",wage:"M2,200",location:"Maseru",desc:"End-of-day cleaning, dishes, stock. Part-time."},
+    {ei:1,title:"Head Waitress",wage:"M3,200",location:"Leribe",desc:"Lead the floor, train juniors, handle complaints."},
+    {ei:2,title:"Catering Assistant",wage:"M2,900",location:"Maseru",desc:"Events and off-site catering support."}
+  ];
+  jb.forEach(j=>sj.push({id:uid(),employerId:eIds[j.ei],title:j.title,wage:j.wage,location:j.location,desc:j.desc}));
+  const rf=[
+    {wi:0,ei:0,rating:5,text:"Reliable and calm under pressure in a busy kitchen.",status:'approved'},
+    {wi:0,ei:3,rating:4,text:"Good grill skills, punctual.",status:'approved'},
+    {wi:1,ei:1,rating:4,text:"Friendly with customers, quick learner.",status:'approved'},
+    {wi:2,ei:0,rating:5,text:"Excellent head cook, trained two of our juniors.",status:'approved'},
+    {wi:2,ei:2,rating:5,text:"Top kitchen standards, very trustworthy.",status:'approved'},
+    {wi:3,ei:4,rating:3,text:"Quiet worker, got the job done but slow some days.",status:'approved'},
+    {wi:4,ei:4,rating:5,text:"Best barista we've had, customers loved her.",status:'approved'},
+    {wi:4,ei:0,rating:4,text:"Great at morning rush, baking solid.",status:'approved'},
+    {wi:5,ei:3,rating:4,text:"Strong butchery skills, kept costs down.",status:'approved'},
+    {wi:6,ei:1,rating:4,text:"Polite hostess, guests commented positively.",status:'pending_consent'}
+  ];
+  rf.forEach(r=>{
+    sr.push({id:uid(),workerId:wIds[r.wi],employerId:eIds[r.ei],rating:r.rating,text:r.text,status:r.status});
+    if(r.status==='approved') sc.push({employerId:eIds[r.ei],workerId:wIds[r.wi],approved:true});
+  });
+  users=su; workers=sw; jobs=sj; refs=sr; consents=sc; persist();
+}
+function resetDemo(){
+  ['users','workers','jobs','refs','consents','session'].forEach(k=>localStorage.removeItem('ls_'+k));
+  users=[];workers=[];jobs=[];refs=[];consents=[];session=null;
+  seedDemo();
+  toast('Demo data reset'); render();
+}
+if(users.length===0 && workers.length===0) seedDemo();
 
 /* ===================== Boot ===================== */
 render();
